@@ -1,0 +1,67 @@
+# This is the name of your workflow
+name: CI-CD Pipeline
+
+# This section defines when the workflow will run [cite_start]
+#  This workflow runs on any push event to the 'main' branch
+on:
+  push:
+    branches: [ "main" ]
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  # This job is named 'build-test-push'
+  build-test-push:
+    # The type of machine to run the job on
+    runs-on: ubuntu-latest
+
+    # A sequence of tasks that will be executed as part of the job
+    steps:
+      # Step 1: Checkout code [cite: 16]
+      # This action checks-out your repository under $GITHUB_WORKSPACE,
+      # so your job can access your code.
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Step 2: Set up Node.js
+      # This is needed to run 'npm install' and 'npm test'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18' # Use the same version as in our Dockerfile
+
+      # Step 3: Install dependencies and run tests [cite: 17]
+      - name: Install dependencies and run tests
+        run: |
+          npm install
+          npm test
+
+      # Step 4: Set up Docker Buildx
+      # This is a prerequisite for the 'build-push-action'
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Step 5: Log in to Docker Hub 
+      # Uses the secrets you created in Part B
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Step 6: Build and push Docker image 
+      # This step builds the image from your Dockerfile and pushes it to Docker Hub
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          # Change YOUR_DOCKERHUB_USERNAME to your username
+          # This tags the image as 'username/repo-name:latest'
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest
+
+      # Step 7: Simulate deployment [cite: 19]
+      # A real deployment step would go here (e.g., SSH into a server,
+      # run 'docker pull', and restart the container).
+      # For this experiment, we will just print a success message.
+      - name: Simulate Deployment
+        run: echo "Image pushed to Docker Hub. Deployment step would run here."
